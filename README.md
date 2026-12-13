@@ -1,3 +1,5 @@
+**Türkçe** | [English](README.en.md)
+
 # Freekick / Lab
 
 Godot 4.7 için klavye ve fareyle oynanan, prosedürel 3B serbest vuruş antrenmanı.
