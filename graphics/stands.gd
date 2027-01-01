@@ -52,6 +52,14 @@ func build_section(blocks: int) -> void:
 	part(Vector3(0,11.8,-8.5),Vector3(span+0.2,0.18,15.6),DECK)
 	part(Vector3(0,11.54,-0.7),Vector3(span,0.57,0.16),STEEL)
 	part(Vector3(0,11.3,-0.59),Vector3(span,0.065,0.1),Color("d6ad60"))
+	# Glazed commentary booths and canopy purlins.
+	for j in 8:
+		part(Vector3(0,11.65,-1.8-j*1.91),Vector3(span,0.19,0.12),STEEL)
+	for j in blocks*4:
+		var pos := Vector3(j*2.4-span*0.5+1.2,10.0,-15.48)
+		part(pos,Vector3(2.32,1.53,0.12),Color("213546") if j%3 else Color("304353"))
+		part(pos+Vector3.UP*0.32,Vector3(2.38,0.04,0.15),DECK)
+	part(Vector3(0,9.19,-15.16),Vector3(span,0.18,0.75),EDGE)
 	for row in 18:
 		var height := 1.38+row*0.396
 		var depth := -0.85-row*0.82
@@ -123,7 +131,12 @@ func flush(parent_node: Node3D) -> void:
 		mesh.instance_count = items.size()
 		for i in items.size():
 			mesh.set_instance_transform(i,items[i][0])
-			mesh.set_instance_color(i,items[i][1])
+			var color: Color = items[i][1]
+			# Approximate shade below the canopy without casting thousands of shadows.
+			if group in ["head","body","hair","limb","seat","shell"]:
+				var height: float = items[i][0].origin.y
+				color = color.darkened(lerpf(0.16,0.58,smoothstep(1.0,9.2,height)))
+			mesh.set_instance_color(i,color)
 		var batch := MultiMeshInstance3D.new()
 		batch.multimesh = mesh
 		var material := StandardMaterial3D.new()

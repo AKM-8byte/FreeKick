@@ -10,6 +10,7 @@ func _ready() -> void:
 		if label.begins_with("MeshInstance3d") or label.begins_with("MultiMeshInstance3d") or label == "Node3d98":
 			if label.get_slice("3d", 1).to_int() >= 61: node.hide()
 	add_child(stands)
+	dress_ball()
 	# The chalk is now painted on both turf and blades, without raised cylinders.
 	for i in range(4, 55):
 		get_node("MeshInstance3d%d" % i).hide()
@@ -57,3 +58,16 @@ func grass_tile() -> ArrayMesh:
 		surface.set_color(Color(color.r * 1.51, color.g * 1.38, color.b * 1.46))
 		surface.add_vertex(base + Vector3.UP * rng.randf_range(0.012, 0.026) + axis.cross(Vector3.UP) * 0.009)
 	return surface.commit()
+
+func dress_ball() -> void:
+	# Replay duplicates these meshes. Leave the body, radius and transforms alone.
+	var ball := get_parent().get_node_or_null("Ball")
+	if not ball: return
+	var leather := ShaderMaterial.new()
+	leather.shader = preload("res://graphics/match_ball.gdshader")
+	for part in ball.get_children():
+		if part is MeshInstance3D and part.mesh is SphereMesh:
+			if is_equal_approx(part.mesh.radius, 0.11):
+				part.material_override = leather
+			elif is_equal_approx(part.mesh.radius, 0.042):
+				part.hide()
