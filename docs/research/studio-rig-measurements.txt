@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+VISUAL_TOE actor=Kicker distance=0.00375600089319 visible=false weight=0.89999997988343
+ERROR: Rigged shoe follows the same physical IK contact point
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/studio_rig_probe.gd:15)
+       [1] run (res://tests/studio_rig_probe.gd:104)
+VISUAL_TOE actor=Keeper distance=0.00000012377834 visible=true weight=1.0
+VISUAL_TOE actor=WallPlayer0 distance=0.00000024257332 visible=true weight=1.0
+TIMING / PROGRESSION / RIG CHECKS: 45, FAILURES: 1
