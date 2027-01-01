@@ -45,6 +45,21 @@ Tekrar Editörü; Meydan Okuma. Bu sürüm video render etmez ve sosyal medyaya
 bağlanmaz. Görseller ayrı dalda geliştirilebilir. Oyun içindeki 60 Hz tekrar
 örnekleri korunur, fizik çalışma hızı görüntü profiline bağlanmaz.
 
+## 9:16 kamera planı (geometrik önizleme)
+
+```sh
+godot --headless --path . --script scripts/studio/plan_cameras.gd -- user://studio-a
+```
+
+Bu ikinci komut seçilen golleri açar; mevcut yedi sinematik kamerayı vuruş,
+uçuş ve bitiriş pencerelerinde örnekler. Topun dikey güvenli alanda kalmasını,
+kale köşeleri/merkezi ve futbolcu/kaleci görünürlüğünü puanlar. Kamera,
+zaman aralığı, ağır çekim hızı ve yeniden kadraj uyarısı
+`camera-plan.json` dosyasına yazılır. 1080×1920 / 60 FPS alanları **hedef**
+metaveridir, video üretilmez. Kalenin tamamı kadraja girmeyebilir;
+kamera önü engelleri, file örtüşmesi, ışık ve görüntü kalitesi ölçülmez.
+Stüdyo düzenleyicisi ve GPU render aşamasından önce görsel kontrol gereklidir.
+
 ## 1 Ocak 2027 doğrulaması
 
-Godot 4.8 Linux headless'ta seed 2027 ve 120 Hz ile iki defa 16 gerçek şut: her iki koşuda 9 gol, 5 kaleci kurtarışı, 2 direk. JSON ve 3 seçilmiş replay arşivi iki koşuda byte düzeyinde aynı. 76/76 kontrol geçti; geçersiz CLI girdisi kod 2 ile çıkıyor. Godot 4.7.2, Windows, grafik performansı ve fiziksel video render'ı henüz doğrulanmadı. Bazı normal çıkış ObjectDB/resource uyarıları devam ediyor. Main davranışı değişmedi.
+Godot 4.8 Linux headless'ta seed 2027 ve 120 Hz ile iki defa 16 gerçek şut: her iki koşuda 9 gol, 5 kaleci kurtarışı, 2 direk. JSON ve 3 seçilmiş replay arşivi iki koşuda byte düzeyinde aynı. 76/76 kontrol geçti; geçersiz CLI girdisi kod 2 ile çıkıyor. 3 gerçek gol için 9 zaman penceresinde 7 açı (63 aday) ölçüldü; seçilen 9 kesimde örneklerin 11/11'i geometrik güvenli alanda. Kamera planları iki koşuda birebir aynı. Godot 4.7.2, Windows, grafik performansı ve gerçek video render'ı henüz doğrulanmadı. Bazı normal çıkış ObjectDB/resource uyarıları devam ediyor. Main davranışı değişmedi.
