@@ -1,0 +1,25 @@
+{
+  "name": "FreeKick Studio reference physics candidate v1 (offline only)",
+  "status": "unintegrated, not gameplay-ready",
+  "reference": {"radius_m": 0.11, "mass_kg": 0.43, "air_density_kg_m3": 1.225, "dynamic_viscosity_Pa_s": 0.0000181, "gravity_m_s2": 9.8},
+  "ifab_specification": {"mass_kg_min": 0.41, "mass_kg_max": 0.45, "circumference_m_min": 0.68, "circumference_m_max": 0.70, "source": "https://www.theifab.com/laws/latest/the-ball/"},
+  "drag": {
+    "model": "F=-0.5*rho*pi*r*r*Cd(Re)*|v|*v",
+    "reynolds": "rho*|v|*2*r/mu",
+    "anchors": [[124000, 0.45], [267000, 0.15], [282000, 0.18]],
+    "provenance": "Asai et al. 2020, nonspinning specific six-panel ball wind-tunnel approximation from Section 3.1. Linear interpolation and hold endpoint outside anchors are our assumptions; not matched raw data.",
+    "source": "https://www.mdpi.com/2076-3417/10/13/4543",
+    "outside_range": "hold nearest measured anchor; explicitly log extrapolation status",
+    "spin_dependence": "not modeled; separate follow-up required"
+  },
+  "spin": {
+    "normalization": "divide actual contact offsets by actual configured radius",
+    "inertia": "thin spherical shell approximation: 2/3*M*r*r",
+    "model": "rescale legacy coupling by (2/3*0.46)/(0.4*0.43) to preserve legacy defaults",
+    "uncapped_scaling": "omega proportional to 1/(M*r) with fixed normalized contact and impulse",
+    "max_spin_rad_s": 110,
+    "notes": "Legacy impulse transfer, knuckle rule, spin cap retained. Calibrated by equivalence, not independent measurement. Do not override actual hit impulse or real foot-contact event."
+  },
+  "retained": "Legacy Magnus and spin decay in isolated seedless drag A/B; no changes to keeper, file, collisions, or production defaults.",
+  "proposed_gate": "Keep Arcade unchanged. Candidate requires separate approval, independently validated spinning and nonspinning flight data, full Jolt gameplay comparison, existing regression suite, visual/quality checks, Web & target 4.7.2 verification."
+}

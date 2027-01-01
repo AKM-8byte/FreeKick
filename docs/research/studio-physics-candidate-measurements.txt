@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DEFAULT_EQUIVALENCE {"max_impulse_error_Ns":0.0,"max_knuckle_error":0.0,"max_spin_error_rad_s":0.00000393209984395071,"n":60}
+RADIUS {"candidate_r_times_spin":5.44,"candidate_spin_rad_s":68.0,"old_spin_rad_s":35.9669418334961,"radius_m":0.08}
+RADIUS {"candidate_r_times_spin":5.43999984741211,"candidate_spin_rad_s":49.4545440673828,"old_spin_rad_s":49.4545440673828,"radius_m":0.11}
+RADIUS {"candidate_r_times_spin":5.44000053405762,"candidate_spin_rad_s":36.2666702270508,"old_spin_rad_s":67.4380187988281,"radius_m":0.15}
+MASS {"candidate_spin_rad_s":55.4855842590332,"mass_kg":0.41,"mass_times_spin":22.7490895462036}
+MASS {"candidate_spin_rad_s":52.9048614501953,"mass_kg":0.43,"mass_times_spin":22.749090423584}
+MASS {"candidate_spin_rad_s":50.5535354614258,"mass_kg":0.45,"mass_times_spin":22.7490909576416}
+MASS {"candidate_spin_rad_s":49.4545440673828,"mass_kg":0.46,"mass_times_spin":22.7490902709961}
+DRAG {"candidate_N":0.926139235496521,"cd":0.397772669319631,"old_N":0.142999991774559,"reynolds":148895.027624309,"speed_mps":10.0}
+DRAG {"candidate_N":1.15033781528473,"cd":0.152319889502763,"old_N":0.463834971189499,"reynolds":268159.944751381,"speed_mps":18.01}
+DRAG {"candidate_N":1.67638528347015,"cd":0.18,"old_N":0.571999967098236,"reynolds":297790.055248619,"speed_mps":20.0}
+DRAG {"candidate_N":2.83309125900269,"cd":0.18,"old_N":0.966679990291595,"reynolds":387127.071823204,"speed_mps":26.0}
+DRAG {"candidate_N":3.77186679840088,"cd":0.18,"old_N":1.28699994087219,"reynolds":446685.082872928,"speed_mps":30.0}
+FLIGHT {"candidate_240Hz":{"crossed":true,"speed_mps":20.6091194152832,"time_s":0.929921731305355,"x_m":0.0,"y_m":1.76719677448273},"drag_and_mass_430g":{"crossed":true,"speed_mps":20.6043167114258,"time_s":0.930511467543322,"x_m":0.0,"y_m":1.74333226680756},"drag_only":{"crossed":true,"speed_mps":20.8693599700928,"time_s":0.923939191225772,"x_m":0.0,"y_m":1.78249669075012},"legacy":{"crossed":true,"speed_mps":23.587703704834,"time_s":0.864824261889336,"x_m":0.0,"y_m":2.12583708763123},"spin_rad_s":0.0}
+FLIGHT {"candidate_240Hz":{"crossed":true,"speed_mps":20.6034965515137,"time_s":0.932117047226643,"x_m":-1.19331252574921,"y_m":1.76098275184631},"drag_and_mass_430g":{"crossed":true,"speed_mps":20.5991744995117,"time_s":0.932716379582943,"x_m":-1.20109581947327,"y_m":1.7370799779892},"drag_only":{"crossed":true,"speed_mps":20.8652362823486,"time_s":0.925819736035188,"x_m":-1.11727643013,"y_m":1.77729058265686},"legacy":{"crossed":true,"speed_mps":23.5873641967773,"time_s":0.866328084887703,"x_m":-1.07125318050385,"y_m":2.12293744087219},"spin_rad_s":40.0}
+FLIGHT {"candidate_240Hz":{"crossed":true,"speed_mps":20.5863037109375,"time_s":0.93886599024404,"x_m":-2.41011095046997,"y_m":1.74161446094513},"drag_and_mass_430g":{"crossed":true,"speed_mps":20.583517074585,"time_s":0.939499142299358,"x_m":-2.42596912384033,"y_m":1.71737480163574},"drag_only":{"crossed":true,"speed_mps":20.8526668548584,"time_s":0.931582583723245,"x_m":-2.25356268882751,"y_m":1.76107823848724},"legacy":{"crossed":true,"speed_mps":23.5863513946533,"time_s":0.870924299998755,"x_m":-2.15874195098877,"y_m":2.11373519897461},"spin_rad_s":80.0}
+INVARIANTS_PASS true
