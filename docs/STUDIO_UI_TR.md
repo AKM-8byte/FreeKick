@@ -19,12 +19,12 @@ web veya paketlenmiş oyun otomasyon işçisini başlatamaz. Hazır raporları
 açma yerel erişime bağlıdır. Video render işçisi GPU destekli masaüstü,
 FFmpeg ve elle görüntü kontrolü gerektirir (bkz. STUDIO_PROTOTYPE.md).
 Gerçek 1080×1920/60 FPS render bu arayüzle doğrulanmamıştır. Sosyal medyaya
-paylaşım yapılmaz. Tekrar Editörü menüsü mevcut gol tekrarına yönlendirir;
-düzenleme ve oyuncu gollerini dosyaya kaydetme henüz bağlı değildir.
+paylaşım yapılmaz. Bu dalda Tekrar Editörü ayrıca manuel golleri kaydetme,
+yerel tek kamera önizleme, kesim ve hız tarifi desteği sağlar;
+bkz. REPLAY_EDITOR_TR.md. MP4 render henüz bağlı değildir.
 
 Bu prototip antrenman, meydan okuma ve gerçekçi temas toggle'ının fizik
 kurallarına dokunmaz.
 
-## Godot 4.8 Linux headless doğrulama — 1 Ocak 2027
-
-16/16 arayüz entegrasyon testi iki kez geçti. Seed 2027'de 4 şut, her koşuda 2 fiziksel gol, 2 gerçek replay arşivi (57,853278 ve 65,100626 puan), 2 geometrik kamera planı, iptal, tekrar açma, menüye dönüş ve üzerine yazmama kontrolü tamamlandı. 28/28 oynanış regresyonu geçti. Native 4.7.2, gerçek grafik render, Windows kurulum paketi ve Tekrar Editörü doğrulanmış değildir.
+## Doğrulama — 1 Ocak 2027
+Gerçek 4 şutluk seed 2027 serisinde 2 gol, iki arşiv ve iki kamera planı; 16/16 UI ve 28/28 gameplay testi. Yeni Tekrar Editörü 25/25 ayrı testte doğrulandı; dosyayı kaydetme, yerel önizleme ve kesim tarifi desteklenir, MP4 export henüz bağlanmadı. Godot 4.8 headless; gerçek grafik ve hedef 4.7.2/Windows doğrulaması yok.

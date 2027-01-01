@@ -6,6 +6,7 @@ signal charge_started
 signal charge_released
 signal replay_requested
 signal replay_closed
+signal replay_save_requested
 signal menu_requested
 signal timing_pressed
 signal difficulty_accepted
@@ -50,6 +51,8 @@ var recommended := 0.55
 var root: Control
 var goal_card: PanelContainer
 var replay_button: Button
+var save_replay_button: Button
+var replay_saved := false
 var cinema_root: Control
 var cinema_label: Label
 var cinema_stats: Label
@@ -97,6 +100,7 @@ func _ready() -> void:
 		if node.has_meta("caption") and node.get_meta("caption") is NodePath:
 			node.set_meta("caption", node.get_node(node.get_meta("caption")))
 	apply_compact_layout()
+	install_replay_save()
 	for control in setting_controls:
 		control.focus_mode = Control.FOCUS_NONE
 	set_slider_value(distance_slider, initial_distance)
@@ -512,9 +516,31 @@ func build_goal_card() -> void:
 	column.add_child(next)
 	goal_card.visible = false
 
+func install_replay_save() -> void:
+	save_replay_button = Button.new()
+	save_replay_button.name = "SaveGoalReplay"
+	save_replay_button.focus_mode = Control.FOCUS_NONE
+	save_replay_button.text = tr("GOLÜ KAYDET")
+	save_replay_button.disabled = true
+	replay_button.get_parent().add_child(save_replay_button)
+	replay_button.get_parent().move_child(save_replay_button, replay_button.get_index() + 1)
+	save_replay_button.pressed.connect(func(): replay_save_requested.emit())
+	anchor(goal_card, Control.PRESET_CENTER, Rect2(-170, 65, 340, 236))
+
+func reset_replay_save() -> void:
+	replay_saved = false
+	save_replay_button.disabled = true
+	save_replay_button.text = tr("GOLÜ KAYDET")
+
+func replay_save_result(success: bool) -> void:
+	replay_saved = success
+	save_replay_button.disabled = success
+	save_replay_button.text = tr("GOL KAYDEDİLDİ") if success else tr("KAYIT BAŞARISIZ · TEKRAR DENE")
+
 func show_goal_card(ready: bool) -> void:
 	goal_card.visible = true
 	replay_button.disabled = not ready
+	save_replay_button.disabled = not ready or replay_saved
 	replay_button.text = tr("GOLÜ İZLE  ▶") if ready else tr("Tekrar hazırlanıyor…")
 
 func build_cinema() -> void:

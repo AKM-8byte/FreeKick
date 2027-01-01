@@ -9,6 +9,7 @@ const Timing = preload("res://scripts/shot_timing.gd")
 const Shot = preload("res://shot_model.gd")
 const GoalNet = preload("res://scripts/goal_net.gd")
 const Replay = preload("res://scripts/cinematic_replay.gd")
+const ReplayLibrary = preload("res://scripts/replay_library.gd")
 const AimGuide = preload("res://scripts/aim_guide.gd")
 const Positions = preload("res://scripts/training_positions.gd")
 const BallPhysicsProfile = preload("res://scripts/ball_physics_profile.gd")
@@ -143,6 +144,7 @@ func _ready() -> void:
 	hud.picker.selected.connect(func(_point): update_aim_guide())
 	hud.replay_requested.connect(start_replay)
 	hud.replay_closed.connect(end_replay)
+	hud.replay_save_requested.connect(save_goal_replay)
 	hud.menu_requested.connect(open_menu)
 	hud.guide_requested.connect(show_guide)
 	hud.quality_requested.connect(func(level):
@@ -385,6 +387,7 @@ func reset_attempt() -> void:
 	replay.reset()
 	goal_net.reset()
 	hud.goal_card.visible = false
+	hud.reset_replay_save()
 	phase = Phase.PREPARE
 	charging = false
 	charge_source = ""
@@ -782,6 +785,10 @@ func finish_attempt(result: String) -> void:
 	ball.freeze = not is_instance_valid(ball.held_by)
 	if goal_scored and not replay.recording:
 		hud.show_goal_card(replay.available())
+
+func save_goal_replay() -> void:
+	if hud.replay_saved: return
+	hud.replay_save_result(not ReplayLibrary.store_goal(self).is_empty())
 
 func start_replay() -> void:
 	if phase != Phase.RESULT or not goal_scored:

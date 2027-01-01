@@ -45,7 +45,7 @@ func install_mode_entries() -> void:
 	challenge_button.name = "ChallengeButton"
 	studio_button = button("STÜDYO", func(): get_tree().change_scene_to_file("res://scenes/studio.tscn"))
 	studio_button.name = "StudioButton"
-	editor_button = button("TEKRAR EDİTÖRÜ", func(): show_mode_notice("Editör bu yapıda hazır değil. Gol sonrası tekrarı izleyebilirsin."))
+	editor_button = button("TEKRAR EDİTÖRÜ", func(): get_tree().change_scene_to_file("res://scenes/replay_editor.tscn"))
 	editor_button.name = "ReplayEditorButton"
 	for item in [play_button, challenge_button, studio_button, editor_button]:
 		item.custom_minimum_size.y = 46
