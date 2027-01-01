@@ -57,8 +57,7 @@ func run() -> void:
 	root.add_child(menu)
 	current_scene = menu
 	check(menu.play_button.text == "FREE TRAINING" and menu.challenge_button.text == "CHALLENGE" and menu.studio_button.text == "STUDIO" and menu.editor_button.text == "REPLAY EDITOR", "all four modes in English")
-	menu.studio_button.pressed.emit()
-	check(menu.mode_notice.text.contains("not available"), "studio honestly not available")
+	check(menu.studio_button != null and not menu.studio_button.disabled, "studio menu route available")
 	menu.editor_button.pressed.emit()
 	check(menu.mode_notice.text.contains("after scoring"), "editor points to existing replay")
 	menu.change_language(1)

@@ -43,7 +43,7 @@ func install_mode_entries() -> void:
 	play_button.text = "SERBEST ANTRENMAN"
 	challenge_button = button("MEYDAN OKUMA", play_challenge)
 	challenge_button.name = "ChallengeButton"
-	studio_button = button("STÜDYO", func(): show_mode_notice("Stüdyo bu yapıda hazır değil."))
+	studio_button = button("STÜDYO", func(): get_tree().change_scene_to_file("res://scenes/studio.tscn"))
 	studio_button.name = "StudioButton"
 	editor_button = button("TEKRAR EDİTÖRÜ", func(): show_mode_notice("Editör bu yapıda hazır değil. Gol sonrası tekrarı izleyebilirsin."))
 	editor_button.name = "ReplayEditorButton"
