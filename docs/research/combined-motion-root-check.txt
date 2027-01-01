@@ -1,0 +1,53 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+keeper boundary -1->0 time=-1.0 hip_step=0.0 hand_step=0.0
+torso spike elapsed=0.53333333333333 step=0.04013852775097
+torso spike elapsed=0.54166666666667 step=0.04121017456055
+torso spike elapsed=0.55 step=0.04241626337171
+torso spike elapsed=0.6 step=0.04217341914773
+torso spike elapsed=0.60833333333333 step=0.04424007609487
+strike t=1.43333333333333 intended=1.428 sampled toe error=0.08116492629051 raw foot vel=15.9970607757568
+keeper boundary 0->1 time=0.00833333333333 hip_step=0.01682665385306 hand_step=0.0
+striker boundary 1->2 elapsed=1.79166666666666 boot step=0.01141142658889
+keeper boundary 1->2 time=0.525 hip_step=0.02083332836628 hand_step=0.0206492934376
+keeper boundary 2->3 time=0.6 hip_step=0.01777780056 hand_step=0.04601411148906
+keeper boundary 3->4 time=1.025 hip_step=0.0318007953465 hand_step=0.0318007953465
+keeper boundary 4->5 time=1.39166666666666 hip_step=0.00025794064277 hand_step=0.00058405980235
+striker boundary 2->3 elapsed=1.79166666666666 boot step=0.0
+keeper boundary 5->0 time=2.24999999999999 hip_step=0.0 hand_step=0.0137137202546
+CASE target=(-3.1, 0.4, 0.0) support_error_m=0.00000000745058 closest_sampled_contact_m=0.04655738174915 max_torso_step_m=0.04424007609487 max_boot_step_m=0.12771746516228 glove_world_error_m=0.0 reading_ground_slide_m=0.69055753946304 max_recovery_hip_step_m=0.01536463294178 max_keeper_hand_step_m=0.09069051593542 max_right_hand_step_m=0.08000012487173 goal=true save= hit=["ground", "net"] samples=600
+keeper boundary -1->0 time=-1.0 hip_step=0.00030102793244 hand_step=0.0
+torso spike elapsed=0.53333333333333 step=0.04013852775097
+torso spike elapsed=0.54166666666667 step=0.04121017456055
+torso spike elapsed=0.55 step=0.04241626337171
+torso spike elapsed=0.6 step=0.04217341914773
+torso spike elapsed=0.60833333333333 step=0.04424007609487
+strike t=1.43333333333333 intended=1.428 sampled toe error=0.08119299262762 raw foot vel=15.9970598220825
+keeper boundary 0->1 time=0.00833333333333 hip_step=0.01682665385306 hand_step=0.0
+striker boundary 1->2 elapsed=1.79166666666666 boot step=0.01233946532011
+keeper boundary 1->2 time=0.375 hip_step=0.0174999833107 hand_step=0.01690658181906
+keeper boundary 2->3 time=0.45 hip_step=0.01777780056 hand_step=0.07999999076128
+keeper boundary 3->4 time=1.40833333333333 hip_step=0.03320235013962 hand_step=0.03320236504078
+keeper boundary 4->5 time=1.775 hip_step=0.0002422164398 hand_step=0.00031608986319
+keeper boundary 5->0 time=2.63333333333333 hip_step=0.0 hand_step=0.0
+CASE target=(3.1, 1.9, 0.0) support_error_m=0.00000000745058 closest_sampled_contact_m=0.04651131480932 max_torso_step_m=0.04424007609487 max_boot_step_m=0.12769885361195 glove_world_error_m=0.0 reading_ground_slide_m=0.25374658126384 max_recovery_hip_step_m=0.0244342237711 max_keeper_hand_step_m=0.08000053465366 max_right_hand_step_m=0.08000016957521 goal=false save=ÇELDİ hit=["keeper", "ground"] samples=600
+keeper boundary -1->0 time=-1.0 hip_step=0.00030102793244 hand_step=0.0
+torso spike elapsed=0.53333333333333 step=0.04013852775097
+torso spike elapsed=0.54166666666667 step=0.04121017456055
+torso spike elapsed=0.55 step=0.04241626337171
+torso spike elapsed=0.6 step=0.04217341914773
+torso spike elapsed=0.60833333333333 step=0.04424007609487
+strike t=1.43333333333333 intended=1.428 sampled toe error=0.08119783550501 raw foot vel=15.9970598220825
+keeper boundary 0->1 time=0.00833333333333 hip_step=0.01682665385306 hand_step=0.0
+striker boundary 1->2 elapsed=1.79166666666666 boot step=0.01236543245614
+keeper boundary 1->2 time=0.36666666666667 hip_step=0.01652777194977 hand_step=0.01150465290993
+keeper boundary 2->3 time=0.44166666666667 hip_step=0.01777780056 hand_step=0.07999999076128
+keeper boundary 3->4 time=1.08333333333333 hip_step=0.02439535781741 hand_step=0.02439540438354
+keeper boundary 4->5 time=1.29166666666666 hip_step=0.00126131949946 hand_step=0.00233760895208
+striker boundary 2->3 elapsed=1.79166666666666 boot step=0.0
+keeper boundary 5->0 time=2.15 hip_step=0.0 hand_step=0.0
+CASE target=(0.0, 2.1, 0.0) support_error_m=0.00000000745058 closest_sampled_contact_m=0.04651244729757 max_torso_step_m=0.04424007609487 max_boot_step_m=0.12770485877991 glove_world_error_m=0.0 reading_ground_slide_m=0.23702962510288 max_recovery_hip_step_m=0.00560416234657 max_keeper_hand_step_m=0.08000010251999 max_right_hand_step_m=0.08000034838915 goal=false save=TUTTU hit=["keeper"] samples=600
+EXACT_CONTACT point=(0.0, 0.0) error_m=0.00000190736455 launched=true
+EXACT_CONTACT point=(0.6, 0.0) error_m=0.00000000745058 launched=true
+EXACT_CONTACT point=(0.0, -0.6) error_m=0.0000000154793 launched=true
+EXACT_CONTACT point=(0.0, 0.6) error_m=0.00000190741957 launched=true

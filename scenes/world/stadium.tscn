@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://graphics/pitch.gd" id="5_pitch"]
 [ext_resource type="Shader" path="res://grass.gdshader" id="1_du54n"]
 [ext_resource type="Texture2D" path="res://texture/grass/Grass005_1K-PNG_Color.png" id="2_13nfm"]
 [ext_resource type="Texture2D" path="res://texture/grass/Grass005_1K-PNG_NormalGL.png" id="3_64qsg"]
@@ -18,7 +19,11 @@ background_mode = 2
 sky = SubResource("Sky_22sh8")
 ambient_light_source = 2
 ambient_light_color = Color(0.7254902, 0.8352941, 0.92941177, 1)
-ambient_light_energy = 0.65
+ambient_light_energy = 0.49
+fog_enabled = true
+fog_light_color = Color(0.71, 0.79, 0.85, 1)
+fog_light_energy = 0.65
+fog_density = 0.0019
 tonemap_mode = 2
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4ty3l"]
@@ -939,6 +944,7 @@ roughness = 0.85
 size = Vector3(5.7, 0.7, 0.08)
 
 [node name="World" type="Node3D" unique_id=634360076]
+script = ExtResource("5_pitch")
 
 [node name="SkyEnvironment" type="WorldEnvironment" parent="." unique_id=111592958]
 environment = SubResource("Environment_7hlkb")
@@ -946,9 +952,18 @@ environment = SubResource("Environment_7hlkb")
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1891018521]
 transform = Transform3D(0.88294756, 0.3488854, -0.3141378, 0, 0.66913056, 0.74314487, 0.46947157, -0.656158, 0.5908072, 0, 0, 0)
 light_color = Color(1, 0.9254902, 0.8352941, 1)
-light_energy = 1.35
+light_energy = 0.84
 shadow_enabled = true
-directional_shadow_max_distance = 65.0
+directional_shadow_max_distance = 55.0
+shadow_bias = 0.035
+shadow_normal_bias = 0.65
+shadow_blur = 1.45
+
+[node name="SkyBounce" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-24, 142, 0)
+light_color = Color(0.81, 0.9, 1, 1)
+light_energy = 0.32
+light_specular = 0.25
 
 [node name="MeshInstance3d2" type="MeshInstance3D" parent="." unique_id=463431556]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 19)

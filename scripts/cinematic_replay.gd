@@ -7,6 +7,8 @@ var playing := false
 var elapsed := 0.0
 var record_accumulator := 0.0
 var strike_time := 0.0
+# Optional contact metadata, kept separate from the existing 60 Hz samples.
+var strike_pose: Dictionary = {}
 var goal_time := -1.0
 var play_time := 0.0
 var angle_index := 0
@@ -30,6 +32,7 @@ func reset() -> void:
 	elapsed = 0
 	record_accumulator = 0
 	strike_time = 0
+	strike_pose.clear()
 	goal_time = -1
 	launch_spin = Vector3.ZERO
 	launch_velocity = Vector3.ZERO
@@ -44,6 +47,14 @@ func begin(game: Node3D) -> void:
 	shot_power = game.power
 	shot_contact = game.hud.picker.point
 	frames.append(capture(game))
+
+func capture_strike_pose(game: Node3D, intended_kick_time: float) -> void:
+	# The procedural contact endpoint is sampled before the ball is struck,
+	# but the event still occurs at the existing quantized physics tick.
+	strike_pose = {"player": actor_pose(game.player), "intended_kick_time": intended_kick_time,
+		"actual_kick_time": game.kick_elapsed, "replay_time": elapsed,
+		"contact_world": game.origin + game.contact,
+		"toe_world": game.player.boots[1].to_global(Vector3(0, -0.05, -0.12))}
 
 func mark_strike(impact: Dictionary, mass: float) -> void:
 	strike_time = elapsed

@@ -14,6 +14,8 @@ func run() -> void:
 	var game := Game.new()
 	root.add_child(game)
 	await process_frame
+	game.defenders.experimental_hand_continuity = OS.get_environment("FK_EXPERIMENT_MOTION") == "1"
+	game.defenders.experimental_ready_stance = OS.get_environment("FK_EXPERIMENT_READY") == "1"
 	game.set_physics_process(false)
 	game.set_process(false)
 	# Saved authoring scenes retain the Blender mesh data; they no longer fill

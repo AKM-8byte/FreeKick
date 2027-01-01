@@ -79,6 +79,8 @@ func run() -> void:
 	game = Game.new()
 	root.add_child(game)
 	await process_frame
+	game.defenders.experimental_hand_continuity = OS.get_environment("FK_EXPERIMENT_MOTION") == "1"
+	game.defenders.experimental_ready_stance = OS.get_environment("FK_EXPERIMENT_READY") == "1"
 	var neutral := Shot.impact(Vector3(0, 4, -15), Vector3(0, 0, 0.11), Vector3.FORWARD)
 	check(neutral.spin.length() < 0.001, "Centre contact remains neutral")
 	check(not game.player.visible and game.hud.picker.world_mode, "Preparation keeps the ball visible")

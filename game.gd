@@ -32,6 +32,9 @@ signal aim_changed(point: Vector3)
 @export_range(0.5, 1.5) var runup_seconds := 1.10
 @export_range(0.12, 0.40) var backswing_seconds := 0.20
 @export_range(0.08, 0.25) var stride_height := 0.14
+@export_group("Experimental shooter motion (opt-in)")
+@export var experimental_shooter_motion := false
+@export var experimental_shooter_weight_transfer := false
 @export_group("Optional shot timing")
 @export_range(1.0, 1.2) var perfect_power_bonus := 1.08
 @export_range(0.0, 0.6) var perfect_aim_assistance := 0.35
@@ -96,6 +99,8 @@ var difficulty_offer_pending := false
 var guide: Control
 var controller_guide_clock := 0.0
 var challenge: RefCounted
+# Flight-entry visual pose only; never part of shot physics or player controls.
+var shooter_exit_pose: Dictionary = {}
 
 func _ready() -> void:
 	position_rng.randomize()
@@ -379,6 +384,7 @@ func reset_attempt() -> void:
 		new_position_pending = false
 	timing_rating = ""
 	timing_locked = false
+	shooter_exit_pose.clear()
 	hud.set_timing_visible(false)
 	hud.difficulty_offer.visible = false
 	sound.stop_effects()
@@ -603,6 +609,8 @@ func animate_kick(delta: float) -> void:
 		player.lean = 0.35
 		player.twist = sin(t * TAU * 2) * 0.13
 		player.hand_targets = [Vector3(-0.34, 1.13, stride * 0.24), Vector3(0.34, 1.13, -stride * 0.24)]
+		if experimental_shooter_motion:
+			blend_shooter_runup()
 	else:
 		player.position = player_finish
 		player.boots[0].rotation = Vector3.ZERO
@@ -616,6 +624,9 @@ func animate_kick(delta: float) -> void:
 		player.twist = lerpf(-0.30 * coil, 0.38, release) * (0.55 + power * 0.45)
 		player.hand_targets[0] = Vector3(-0.50, 1.23 + release * 0.08, -0.24 + release * 0.46)
 		player.hand_targets[1] = Vector3(0.45, 1.12, 0.24 - release * 0.36)
+		var transfer_enabled := experimental_shooter_motion and experimental_shooter_weight_transfer
+		if transfer_enabled:
+			apply_shooter_weight_transfer(kick_elapsed)
 		var foot_world: Vector3
 		if kick_elapsed < (runup_seconds + backswing_seconds):
 			var initial := backswing_foot
@@ -625,8 +636,12 @@ func animate_kick(delta: float) -> void:
 		else:
 			# Evaluate the exact contact endpoint, independently of render frame rate.
 			if not ball.is_shot_taken:
+				if transfer_enabled:
+					apply_shooter_weight_transfer(runup_seconds + backswing_seconds + swing_duration)
 				player.feet[1] = player.to_local(contact_ankle)
 				player.update_pose()
+				if experimental_shooter_motion:
+					replay.capture_strike_pose(self, runup_seconds + backswing_seconds + swing_duration)
 				var impact := Shot.impact(foot_velocity, contact, forward)
 				if not physical_contact_shot:
 					impact = Timing.apply(impact, timing_rating, origin, target, ball.mass, timing_seed, perfect_power_bonus, perfect_aim_assistance)
@@ -642,6 +657,8 @@ func animate_kick(delta: float) -> void:
 				hud.set_status(tr("TOP OYUNDA"), tr("Topun uçuşunu izle • R: yeniden dene"))
 				target_marker.visible = false
 				last_ball_position = origin
+			if transfer_enabled:
+				apply_shooter_weight_transfer(kick_elapsed)
 			var after := kick_elapsed - (runup_seconds + backswing_seconds) - swing_duration
 			foot_world = hermite(contact_ankle, swing_end, foot_velocity, Vector3.ZERO, after, 0.16)
 			if after > 0.16:
@@ -662,6 +679,41 @@ func animate_kick(delta: float) -> void:
 		var horizontal := maxf(0.05, Vector2(head_direction.x, head_direction.z).length())
 		head_direction.y = clampf(head_direction.y, -horizontal * 0.85, horizontal * 0.85)
 		player.head.quaternion = player.head.quaternion.slerp(Basis.looking_at(head_direction, Vector3.UP).get_rotation_quaternion(), minf(1, delta * 12))
+	if experimental_shooter_motion and phase == Phase.FLIGHT and shooter_exit_pose.is_empty():
+		shooter_exit_pose = {"feet": [player.to_global(player.feet[0]), player.to_global(player.feet[1])],
+			"pelvis": player.pelvis, "hands": player.hand_targets.duplicate(),
+			"lean": player.lean, "twist": player.twist, "boot": player.boots[1].quaternion}
+
+# Load the planted leg and move over it without changing contact, foot
+# trajectory, timings, root movement or the physical impact parameters.
+# Pose sampling and the live animation use the same deterministic function.
+func apply_shooter_weight_transfer(time: float) -> void:
+	var swing_begin := runup_seconds + backswing_seconds
+	var strike := swing_begin + swing_duration
+	var load := smoothstep(0, 1, (time - runup_seconds) / backswing_seconds)
+	var release := smoothstep(0, 1, (time - swing_begin) / swing_duration)
+	var unload := smoothstep(0, 1, (time - strike) / 0.34)
+	var weight := lerpf(0.065, 0.085, power) * load * (1.0 - unload * 0.64)
+	var advance := release * (1.0 - unload * 0.43)
+	player.pelvis = Vector3(-weight, 0.96 - load * (0.026 + power * 0.017) * (1.0 - unload) + advance * 0.013, -0.064 * advance)
+	player.lean = 0.5 * power + 0.25 * advance
+
+func blend_shooter_runup() -> void:
+	# Ease torso and arm pose from the actual idle rest, then into the first
+	# backswing pose. Keep the exact four landing targets/world anchors.
+	var duration := minf(0.12, runup_seconds * 0.25)
+	var entry := smoothstep(0, 1, kick_elapsed / duration)
+	var prep := smoothstep(0, 1, (kick_elapsed - runup_seconds + duration) / duration)
+	player.pelvis.y = lerpf(player.idle_pelvis_height, player.pelvis.y, entry)
+	player.lean *= entry
+	player.twist *= entry
+	player.hand_targets[0] = Vector3(-0.38, 1.0, 0).lerp(player.hand_targets[0], entry)
+	player.hand_targets[1] = Vector3(0.38, 1.0, 0).lerp(player.hand_targets[1], entry)
+	player.pelvis.y = lerpf(player.pelvis.y, 0.96, prep)
+	player.lean = lerpf(player.lean, 0.5 * power, prep)
+	player.twist = lerpf(player.twist, 0.0, prep)
+	player.hand_targets[0] = player.hand_targets[0].lerp(Vector3(-0.50, 1.23, -0.24), prep)
+	player.hand_targets[1] = player.hand_targets[1].lerp(Vector3(0.45, 1.12, 0.24), prep)
 
 func _physics_process(delta: float) -> void:
 	if get_node("/root/Flow").is_loading: return
@@ -712,6 +764,19 @@ func settle_after_kick(delta: float) -> void:
 	player.hand_targets = [Vector3(-0.36, 1.10, 0), Vector3(0.36, 1.10, 0)]
 	player.lean = 0.1
 	player.twist = lerpf(player.twist, 0, minf(1, delta * 8))
+	if experimental_shooter_motion and not shooter_exit_pose.is_empty():
+		# Release the support anchor only after a short follow-through beat;
+		# start each world-space foot transition at its actual prior target.
+		var pose_mix := smoothstep(0, 1, exit_elapsed / 0.12)
+		var support_mix := smoothstep(0, 1, (exit_elapsed - 0.025) / 0.12)
+		player.feet[0] = player.to_local(shooter_exit_pose.feet[0]).lerp(player.feet[0], support_mix)
+		player.feet[1] = player.to_local(shooter_exit_pose.feet[1]).lerp(player.feet[1], pose_mix)
+		player.pelvis = shooter_exit_pose.pelvis.lerp(player.pelvis, pose_mix)
+		for side in range(2):
+			player.hand_targets[side] = shooter_exit_pose.hands[side].lerp(player.hand_targets[side], pose_mix)
+		player.lean = lerpf(shooter_exit_pose.lean, player.lean, pose_mix)
+		player.twist = lerpf(shooter_exit_pose.twist, 0.0, smoothstep(0, 1, exit_elapsed / 0.20))
+		player.boots[1].quaternion = shooter_exit_pose.boot.slerp(Quaternion.IDENTITY, pose_mix)
 	player.update_pose()
 
 static func goal_crossing(previous: Vector3, current: Vector3, radius: float = Ball.RADIUS) -> bool:

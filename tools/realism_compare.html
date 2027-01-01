@@ -1,0 +1,33 @@
+<!doctype html><html lang="tr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeKick Studio • Görsel karşılaştırma</title>
+<style>
+body{background:#101a1b;color:#eff6f3;font:16px/1.55 system-ui;margin:3vw auto;width:min(94%,1500px)}
+h1{font-size:clamp(25px,3vw,40px);margin:0}p{color:#b6c7c3;margin:.5em 0 1.4em}button,select{background:#1c3131;border:1px solid #506261;padding:10px 15px;color:inherit;border-radius:6px;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#c7f680;color:#132325}nav{display:flex;gap:10px;flex-wrap:wrap}select{margin-left:auto}figure{margin:1rem 0;position:relative;aspect-ratio:16/9}img{display:block;width:100%}figure img{position:absolute;inset:0}#old{clip-path:inset(0 50% 0 0)}i{position:absolute;top:0;bottom:0;left:50%;border-left:2px solid white}input{width:100%;accent-color:#c7f680;cursor:ew-resize}footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:1rem}span{float:right;color:#c7f680}
+</style>
+<h1>FreeKick Studio</h1>
+<p>Godot 4.7.2 · 1920 × 1080 · Yüksek kalite · Aynı kameradan iki çekim</p>
+<nav><button data-view="pitch">Saha seviyesi</button><button data-view="player">Forvet</button><button data-view="keeper">Kaleci</button><button data-view="wide">Geniş açı</button>
+<select aria-label="Işık karşılaştırması"><option value="matched">Aynı ışık</option><option value="final">Yeni ışık</option></select></nav>
+<figure><img id="updated" alt="Yeni görünüm"><img id="old" alt="Önceki görünüm"><i></i></figure>
+<label>Önce <span>Sonra</span><input type="range" value="50" aria-label="Karşılaştırma sınırı"></label>
+<h2>Gol tekrarı</h2>
+<p>Kontrollü şut denemesinde kaleci çarpışması kapalı. Temas için özel inceleme kamerası ve oyunun beşinci tekrar açısı.</p>
+<footer><img alt="Temas" src="replay/contact.png"><img alt="Kale önü" src="replay/broadcast.png"></footer>
+<script>
+const $=s=>document.querySelector(s), buttons=[...document.querySelectorAll('button')];
+let shot='pitch';
+function show(){
+ $('#updated').src=$('select').value+'/'+shot+'.png';
+ $('#old').src='before/'+shot+'.png';
+ buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===shot));
+}
+buttons.forEach(b=>b.onclick=()=>{shot=b.dataset.view;show()});
+$('select').onchange=show;
+$('input').oninput=e=>{
+ const n=e.target.value;
+ $('i').style.left=n+'%';
+ $('#old').style.clipPath='inset(0 '+(100-n)+'% 0 0)';
+};
+show();
+</script></html>

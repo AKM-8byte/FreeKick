@@ -22,6 +22,8 @@ func run() -> void:
 	game = preload("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
+	game.defenders.experimental_hand_continuity = OS.get_environment("FK_EXPERIMENT_MOTION") == "1"
+	game.defenders.experimental_ready_stance = OS.get_environment("FK_EXPERIMENT_READY") == "1"
 	var cases := [[Vector3(-2, 0.2, 0), Vector2(0, 0.65), 0.55], [Vector3(0, 0.2, 0), Vector2(0, 0.65), 0.55], [Vector3(2, 0.2, 0), Vector2(0, 0.65), 0.55], [Vector3(1.5, 1.1, 0), Vector2(0.75, 0), 0.55], [Vector3(3, 1.1, 0), Vector2(0.75, 0), 0.55], [Vector3(-3.35, 2.15, 0), Vector2.ZERO, 0.85]]
 	var results := []
 	for difficulty in range(3):
@@ -53,7 +55,10 @@ func run() -> void:
 		repeated.append({"kind": game.defenders.save_kind, "goal": game.goal_scored, "bias": game.defenders.perception.bias, "dive": game.defenders.dive_velocity})
 	check(repeated[0] == repeated[1], "Repeated identical shots make the same keeper decision and launch")
 	DirAccess.make_dir_recursive_absolute("res://test-output/physics")
-	var file := FileAccess.open("res://test-output/physics/keeper-comparison.json", FileAccess.WRITE)
+	var result_path := "res://test-output/physics/keeper-comparison.json"
+	if OS.has_environment("FK_EXPERIMENT_READY"):
+		result_path = "res://test-output/physics/keeper-comparison-%s-%s.json" % [OS.get_environment("FK_EXPERIMENT_MOTION"), OS.get_environment("FK_EXPERIMENT_READY")]
+	var file := FileAccess.open(result_path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(results, "\t"))
 	print("KEEPER PERCEPTION CHECKS: ", checks, ", FAILURES: ", failures)
 	for result in results: print("KEEPER PAIRED SET: difficulty=", result.difficulty, " saves=", result.saves, "/", cases.size(), " goals=", result.goals)
