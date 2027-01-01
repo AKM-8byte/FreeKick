@@ -4,6 +4,20 @@ import hashlib, json, struct, subprocess, sys
 from pathlib import Path
 from math import sin, cos, pi
 import numpy as np
+from PIL import Image
+
+
+def weave():
+    # A seamless 16 cm swatch. Mipmaps suppress the stitches at broadcast distance.
+    y, x = np.indices((256, 256), dtype=float) / 256
+    chevron = np.abs((x * 2) % 1 - 0.5)
+    panel = np.cos(2 * pi * (4 * y + chevron))
+    thread = np.cos(2 * pi * 32 * y) * np.cos(2 * pi * 64 * x)
+    stitch = np.cos(2 * pi * (64 * x + np.sin(2 * pi * 32 * y) * 0.26))
+    dye = 233 + 7 * panel + 6 * (panel > 0.78) + 9 * thread + 6 * stitch
+    pixels = np.repeat(np.clip(dye, 0, 255).astype("uint8")[:, :, None], 3, axis=2)
+    Image.fromarray(pixels).save("assets/models/technical_knit.png")
+
 
 base = Path(sys.argv[1]).read_bytes()
 assert (
@@ -379,9 +393,31 @@ def limbs(tag, s):
         band(glove, hand, local(x, 0.068, 0), tip, 0.0105 * size)
         oval(glove, hand, tip, (0.0105 * size,) * 3)
         if keeper:
-            band("crest", hand, local(x, 0.074, -0.012), tip - [0, 0, 0.009], 0.005)
+            for side in [-1, 1]:
+                for y0, y1, color in [
+                    (0.04, 0.086, "boot"),
+                    (0.09, 0.12, "jersey"),
+                    (0.123, 0.146, "boot"),
+                ]:
+                    pad_z = side * 0.014 - max(0, y0 - 0.065) * 0.16
+                    band(
+                        color,
+                        hand,
+                        local(x, y0, pad_z),
+                        local(x, y1, pad_z - 0.004),
+                        0.008,
+                    )
+
     band(glove, hand, local(s * 0.029, 0.012, 0), local(s * 0.062, 0.08, -0.022), 0.016)
     if keeper:
+        for side in [-1, 1]:
+            band(
+                "jersey",
+                hand,
+                local(-0.039, 0.015, 0.03 * side),
+                local(0.039, 0.015, 0.03 * side),
+                0.009,
+            )
         tube(
             "boot",
             hand,
@@ -438,6 +474,7 @@ def original(index):
     ).reshape(a["count"], -1)
 
 
+weave()
 manifest = []
 for index, role in enumerate(["cobalt_striker", "amber_keeper", "graphite_defender"]):
     path = Path("assets/models") / (role + ".glb")
@@ -495,6 +532,8 @@ for index, role in enumerate(["cobalt_striker", "amber_keeper", "graphite_defend
     views = []
     accessors = []
     prims = []
+    model["images"] = [{"uri": "technical_knit.png"}]
+    model["textures"] = [{"source": 0}]
     model["materials"] = []
     skin["inverseBindMatrices"] = accessor(inverse, "MAT4")
     for name, (v, f, c, j, w) in sorted(surfaces.items()):
@@ -512,6 +551,14 @@ for index, role in enumerate(["cobalt_striker", "amber_keeper", "graphite_defend
             JOINTS_0=accessor(j, "VEC4", "B"),
             WEIGHTS_0=accessor(w, "VEC4"),
         )
+        fabric = name in ("jersey", "shorts")
+        if fabric:
+            # Use bind coordinates so detail bends with the garment.
+            uv = (
+                np.column_stack((v[:, 0] + 0.53 * v[:, 2], v[:, 1] - 0.23 * v[:, 2]))
+                / 0.16
+            )
+            attrs["TEXCOORD_0"] = accessor(uv, "VEC2")
         prims.append(
             dict(
                 attributes=attrs,
@@ -524,6 +571,8 @@ for index, role in enumerate(["cobalt_striker", "amber_keeper", "graphite_defend
             metallicFactor=0,
             roughnessFactor={"skin": 0.59, "boot": 0.38, "iris": 0.24}.get(name, 0.84),
         )
+        if fabric:
+            pbr["baseColorTexture"] = {"index": 0}
         model["materials"].append(
             dict(name=role + "_" + name, pbrMetallicRoughness=pbr)
         )
