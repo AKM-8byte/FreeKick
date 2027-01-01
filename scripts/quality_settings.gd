@@ -30,6 +30,7 @@ static func apply(game: Node3D, profile: Resource = null) -> PackedStringArray:
 	viewport.msaa_3d = active_profile.msaa
 	var world := game.get_node_or_null("World")
 	if world == null: world = game
+	if world.has_method("apply_graphics"): world.apply_graphics(active_profile)
 	for light in world.find_children("*", "Light3D", true, false):
 		var id := light.get_instance_id()
 		if not authored_shadows.has(id): authored_shadows[id] = light.shadow_enabled

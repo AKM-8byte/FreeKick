@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://graphics/pitch.gd" id="5_pitch"]
 [ext_resource type="Shader" path="res://grass.gdshader" id="1_du54n"]
 [ext_resource type="Texture2D" path="res://texture/grass/Grass005_1K-PNG_Color.png" id="2_13nfm"]
 [ext_resource type="Texture2D" path="res://texture/grass/Grass005_1K-PNG_NormalGL.png" id="3_64qsg"]
@@ -939,6 +940,7 @@ roughness = 0.85
 size = Vector3(5.7, 0.7, 0.08)
 
 [node name="World" type="Node3D" unique_id=634360076]
+script = ExtResource("5_pitch")
 
 [node name="SkyEnvironment" type="WorldEnvironment" parent="." unique_id=111592958]
 environment = SubResource("Environment_7hlkb")
