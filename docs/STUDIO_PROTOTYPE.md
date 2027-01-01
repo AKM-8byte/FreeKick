@@ -60,6 +60,43 @@ metaveridir, video üretilmez. Kalenin tamamı kadraja girmeyebilir;
 kamera önü engelleri, file örtüşmesi, ışık ve görüntü kalitesi ölçülmez.
 Stüdyo düzenleyicisi ve GPU render aşamasından önce görsel kontrol gereklidir.
 
+## Video işçisi (Movie Maker; gerçek GPU doğrulaması bekliyor)
+
+Godot ve FFmpeg/ffprobe kurulu, gerçek grafik ekranı (1080×1920 pencereye
+izin veren) bulunan bilgisayarda:
+
+```sh
+python tools/studio_video.py /path/to/batch 4 /path/to/new-render
+```
+
+Komut Godot Movie Maker'ı `--write-movie movie-maker.avi --fixed-fps 60
+--resolution 1080x1920` ile açar. Aynı sahneyi kullanır ve fizik simülasyonunu
+yeniden yapmaz; seçilmiş kaydı 1/60 saniyelik çıktı zamanına göre örnekleyip
+mevcut kamera pozlarını uygular. Oyun ve sinema HUD'ları gizlenir. Proje
+ayarları değişmez. Dikey pencere ölçüsü sağlanamazsa durulur. Görsel
+engellenmeler ve grafik kalitesi için manuel kontrol gerekir.
+
+Ham AVI'nin başında ve sonunda tüm ekranı kaplayan iki renk işareti vardır;
+FFmpeg bunları bulup sadece planlanan kareleri MP4'e yazar. İşaretler
+belirsizse, kare sayısı uyuşmazsa veya ffprobe çıkışı 1080×1920 / 60 FPS
+H.264 değilse doğrulama tamamlanmış sayılmaz. Ses eklenmez; hız ayarlı ses
+kurgusu ayrı bir aşama. MP4 dosyası veya ham AVI kendi başına doğrulanmış
+olduğunu ifade etmez; başarılı doğrulamada `encoding.json` oluşur. Otomatik
+paylaşım yapılmaz.
+
+Grafik ekranı yoksa:
+
+```sh
+python tools/studio_video.py /path/to/batch 4 /path/to/new-dry-run --dry-run
+python tests/check_studio_video.py /path/to/new-dry-run/playback.json
+```
+
+Dry-run gerçek kaydın kamera/oyuncu/top/file örneklerini çalıştırır, ancak
+görüntü üretmez. Testin H.264 bölümü açıkça sentetik bir kısa renk-kare
+dosyasıdır; **futbol videosu veya gerçek render değildir**. Godot 4.8
+headless ortamında üç gerçek golün 247, 236 ve 233 örneği başarılıdır.
+Godot 4.7.2 ve gerçek Movie Maker AVI çekimi bu ortamda doğrulanamamıştır.
+
 ## 1 Ocak 2027 doğrulaması
 
-Godot 4.8 Linux headless'ta seed 2027 ve 120 Hz ile iki defa 16 gerçek şut: her iki koşuda 9 gol, 5 kaleci kurtarışı, 2 direk. JSON ve 3 seçilmiş replay arşivi iki koşuda byte düzeyinde aynı. 76/76 kontrol geçti; geçersiz CLI girdisi kod 2 ile çıkıyor. 3 gerçek gol için 9 zaman penceresinde 7 açı (63 aday) ölçüldü; seçilen 9 kesimde örneklerin 11/11'i geometrik güvenli alanda. Kamera planları iki koşuda birebir aynı. Godot 4.7.2, Windows, grafik performansı ve gerçek video render'ı henüz doğrulanmadı. Bazı normal çıkış ObjectDB/resource uyarıları devam ediyor. Main davranışı değişmedi.
+Godot 4.8 Linux headless'ta seed 2027 ve 120 Hz ile iki defa 16 gerçek şut: her iki koşuda 9 gol, 5 kaleci kurtarışı, 2 direk. JSON ve 3 seçilmiş replay arşivi iki koşuda byte düzeyinde aynı. 76/76 kontrol geçti; geçersiz CLI girdisi kod 2 ile çıkıyor. Üç gerçek gol için 9 zaman penceresinde 63 açı adayı ölçüldü ve seçilen 9 kesimde örneklerin 11/11'i geometrik güvenli alanda. Kamera planları aynı. 716 gerçek kayıt poz örneği dry-run ile doğrulandı. Sentetik kodlama testinde 1080×1920/60 H.264 çıktı doğrulandı; gerçek futbol videosu grafik ekranı yokluğu nedeniyle render edilmedi. Godot 4.7.2, Windows ve grafik performansı henüz doğrulanmadı. Bazı normal çıkış ObjectDB/resource uyarıları devam ediyor.
