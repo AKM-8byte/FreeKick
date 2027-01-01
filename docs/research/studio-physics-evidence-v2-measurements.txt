@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+COEFF {"Re":327569.060773481,"arcade_cd":0.0614178643975481,"arcade_cs":0.101204761652139,"candidate_cd":0.328000005496596,"candidate_cs":0.209999987006408,"sp":0.18}
+COEFF {"Re":327569.060773481,"arcade_cd":0.0614178643975481,"arcade_cs":0.123694712212109,"candidate_cd":0.344000024857594,"candidate_cs":0.239999994217451,"sp":0.22}
+COEFF {"Re":327569.060773481,"arcade_cd":0.0614178643975481,"arcade_cs":0.191164574470502,"candidate_cd":0.36000000190466,"candidate_cs":0.289999999183536,"sp":0.34}
+KNUCKLE {"arcade_peak_N":3.00000023841858,"arcade_rms_N":1.87562316862862,"candidate_cap_peak_N":2.00000023841858,"candidate_rms_N":1.66000175964772,"samples":12000}
+JOLT_FLIGHT {"arcade":{"forward_m":18.2314100265503,"horizontal_mps":17.726390838623,"lateral_m":-0.951109647750854,"speed_mps":20.1181831359863,"spin_08_rps":4.86320518633165,"spin_1s_rps":4.65367714276497},"candidate":{"forward_m":15.872820854187,"horizontal_mps":13.723518371582,"lateral_m":-1.73225343227386,"speed_mps":16.0555095672607,"spin_08_rps":5.7010374746244,"spin_1s_rps":5.67630490429384},"method":"isolated free-flight; 18.8m/s horizontal,5.8rev/s upright axis, start y=10, not reproduction of VICON trial"}
+JOLT_DROP {"after_v_y_mps":2.44157886505127,"apex_m":0.284698023796082,"apparent_e_from_heights":0.308057366841568,"before_v_y_mps":7.62993288040161,"bounce_input":0.32,"hit":true,"rebound_fraction":0.0948993412653605}
+JOLT_DROP {"after_v_y_mps":3.05197334289551,"apex_m":0.457938089370728,"apparent_e_from_heights":0.390699411044146,"before_v_y_mps":7.62993288040161,"bounce_input":0.4,"hit":true,"rebound_fraction":0.152646029790243}
+JOLT_DROP {"after_v_y_mps":3.81496620178223,"apex_m":0.727405741214752,"apparent_e_from_heights":0.49241098729102,"before_v_y_mps":7.62993288040161,"bounce_input":0.5,"hit":true,"rebound_fraction":0.242468580404917}
+JOLT_DROP {"after_v_y_mps":4.4879264831543,"apex_m":1.01366545200348,"apparent_e_from_heights":0.581281759563432,"before_v_y_mps":7.62993288040161,"bounce_input":0.5882,"hit":true,"rebound_fraction":0.33788848400116}
+JOLT_DROP {"after_v_y_mps":4.95945644378662,"apex_m":1.24131978988647,"apparent_e_from_heights":0.643252099332362,"before_v_y_mps":7.62993288040161,"bounce_input":0.65,"hit":true,"rebound_fraction":0.413773263295492}
+JOLT_CONTACT {"crossed":true,"knuckle":0.0,"launch_velocity":"(0.0, 4.767392, -25.42609)","point":"(0.0, 0.0)","spin":"(0.0, 0.0, 0.0)","time_s":0.853383475482778,"x_m":0.0,"y_m":5.41075325012207}
+JOLT_CONTACT {"crossed":true,"knuckle":0.0,"launch_velocity":"(-0.31956, 4.767392, -25.42609)","point":"(-0.6, 0.0)","spin":"(0.0, -59.34545, -11.12727)","time_s":0.855729936983026,"x_m":1.29766058921814,"y_m":5.39164733886719}
+JOLT_CONTACT {"crossed":true,"knuckle":0.0,"launch_velocity":"(0.31956, 4.767392, -25.42609)","point":"(0.6, 0.0)","spin":"(0.0, 59.34545, 11.12727)","time_s":0.855729936983026,"x_m":-1.29766058921814,"y_m":5.39164733886719}
+JOLT_CONTACT {"crossed":true,"knuckle":0.0,"launch_velocity":"(0.0, 6.349976, -25.42609)","point":"(0.0, -0.65)","spin":"(7.734999, 0.0, 0.0)","time_s":0.854791675003739,"x_m":0.0,"y_m":6.91411542892456}
+JOLT_CONTACT {"crossed":true,"knuckle":0.0,"launch_velocity":"(0.0, 3.184807, -25.42609)","point":"(0.0, 0.65)","spin":"(-7.734999, 0.0, 0.0)","time_s":0.853232315284155,"x_m":0.0,"y_m":3.90490746498108}
+TIMING_ASSIST {"assisted_crossing":"(0.183715, 1.02902, 0.0)","bare_crossing":"(-1.332745, 0.506178, 0.0)","default_perfect_impulse_delta_Ns":1.25233232975006,"target":"(3.0, 2.0, 0.0)","zero_bonus_zero_assist_impulse_delta_Ns":0.0}
+CONTACT_RESPONSE_PASS true
