@@ -88,11 +88,13 @@ var new_position_pending := false
 var position_rng := RandomNumberGenerator.new()
 var timing_rating := ""
 var timing_locked := false
+var physical_contact_shot := false
 var timing_seed := 0
 var difficulty_goals := [0, 0, 0]
 var difficulty_offer_pending := false
 var guide: Control
 var controller_guide_clock := 0.0
+var challenge: RefCounted
 
 func _ready() -> void:
 	position_rng.randomize()
@@ -128,12 +130,14 @@ func _ready() -> void:
 	add_child(replay)
 	sound.event_played.connect(replay.record_sound)
 	hud.settings_changed.connect(func():
+		if challenge != null and phase == Phase.RESULT:
+			return
 		# Explicit training edits take precedence over the queued next shot.
 		new_position_pending = false
 		difficulty_offer_pending = false
 		reset_attempt()
 	)
-	hud.reset_requested.connect(reset_attempt)
+	hud.reset_requested.connect(request_next_attempt)
 	hud.charge_started.connect(func(): begin_charge("button"))
 	hud.charge_released.connect(func(): release_charge("button"))
 	hud.picker.selected.connect(func(_point): update_aim_guide())
@@ -343,7 +347,30 @@ func build_ball() -> void:
 		patch.scale = Vector3(1, 0.3, 1)
 		patch.quaternion = Quaternion(Vector3.UP, normal)
 
+func start_challenge() -> void:
+	challenge = preload("res://scripts/challenge_run.gd").new()
+	hud.enable_challenge(restart_challenge)
+	reset_attempt()
+
+func restart_challenge() -> void:
+	if challenge == null or phase not in [Phase.PREPARE, Phase.RESULT]:
+		return
+	challenge = preload("res://scripts/challenge_run.gd").new()
+	attempts = 0
+	goals = 0
+	reset_attempt()
+
+func request_next_attempt() -> void:
+	if challenge != null:
+		if phase not in [Phase.PREPARE, Phase.RESULT] or not challenge.next_attempt():
+			return
+	reset_attempt()
+
 func reset_attempt() -> void:
+	if challenge != null:
+		new_position_pending = false
+		difficulty_offer_pending = false
+		challenge.setup(hud)
 	if new_position_pending:
 		hud.set_slider_value(hud.distance_slider, next_origin.z)
 		hud.set_slider_value(hud.lateral_slider, next_origin.x)
@@ -448,7 +475,7 @@ func _input(event: InputEvent) -> void:
 			replay.change_angle(-1 if event.is_action_pressed("replay_previous") else 1, self)
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("reset_shot"):
-			reset_attempt()
+			request_next_attempt()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("menu") and phase == Phase.REPLAY:
 			end_replay()
@@ -509,8 +536,9 @@ func start_kick() -> void:
 	aim_guide.visible = false
 	hud.set_power(power)
 	update_shot_advice()
+	physical_contact_shot = hud.physical_contact_toggle.button_pressed
 	hud.set_locked(true)
-	hud.set_timing_visible(true)
+	hud.set_timing_visible(not physical_contact_shot)
 	hud.set_status(tr("VURUŞ HAZIRLANIYOR"), tr("Destek ayağı sabitleniyor; temas anında top hareket edecek."))
 	var attack := Shot.approach(origin, target, power)
 	contact = Shot.contact_offset(hud.picker.point, forward)
@@ -597,7 +625,8 @@ func animate_kick(delta: float) -> void:
 				player.feet[1] = player.to_local(contact_ankle)
 				player.update_pose()
 				var impact := Shot.impact(foot_velocity, contact, forward)
-				impact = Timing.apply(impact, timing_rating, origin, target, ball.mass, timing_seed, perfect_power_bonus, perfect_aim_assistance)
+				if not physical_contact_shot:
+					impact = Timing.apply(impact, timing_rating, origin, target, ball.mass, timing_seed, perfect_power_bonus, perfect_aim_assistance)
 				hud.set_timing_visible(false)
 				ball.strike(contact, impact.impulse, impact.spin, impact.knuckle)
 				replay.mark_strike(impact, ball.mass)
@@ -698,11 +727,12 @@ func check_flight(delta: float) -> void:
 		goal_net.active = true
 		replay.goal_time = replay.elapsed
 		goals += 1
-		register_goal_progress()
-		next_origin = Positions.sample(position_rng)
-		while next_origin.distance_to(origin) < 0.5:
+		if challenge == null:
+			register_goal_progress()
 			next_origin = Positions.sample(position_rng)
-		new_position_pending = true
+			while next_origin.distance_to(origin) < 0.5:
+				next_origin = Positions.sample(position_rng)
+			new_position_pending = true
 		sound.play_effect("goal", Vector3(0, 1, 0))
 		hud.set_stats(attempts, goals)
 		hud.set_status(tr("GOL!"), tr("Topun tamamı kale çizgisini geçti.  •  R: yeniden dene"))
@@ -741,6 +771,14 @@ func finish_attempt(result: String) -> void:
 	hud.set_status(result, tr("R veya TEKRAR ile aynı ayarlarda yeniden dene."))
 	if goal_scored:
 		hud.set_status(result, tr("Yeni vuruş konumu hazır. R veya SONRAKİ ŞUT ile devam et."))
+	if challenge != null:
+		challenge.record_result(goal_scored)
+		challenge.setup(hud)
+		hud.challenge_restart.disabled = false
+		if challenge.complete:
+			hud.set_status(tr("MEYDAN OKUMA TAMAMLANDI"), tr("3 görev tamamlandı."))
+		elif goal_scored:
+			hud.set_status(result, tr("R: sıradaki görev"))
 	ball.freeze = not is_instance_valid(ball.held_by)
 	if goal_scored and not replay.recording:
 		hud.show_goal_card(replay.available())
@@ -807,7 +845,7 @@ func timing_progress() -> float:
 	return clampf(kick_elapsed / (runup_seconds + backswing_seconds + swing_duration), 0, 1)
 
 func register_timing() -> void:
-	if phase != Phase.KICK or timing_locked or ball.is_shot_taken:
+	if phase != Phase.KICK or physical_contact_shot or timing_locked or ball.is_shot_taken:
 		return
 	timing_locked = true
 	timing_rating = Timing.quality(timing_progress(), hud.timing_bar.orange_start, hud.timing_bar.green_start)

@@ -5,6 +5,7 @@ const Bindings = preload("res://scripts/input_bindings.gd")
 @export_file("*.tscn") var training_scene := "res://scenes/detailed_training.tscn"
 var pending_path := ""
 var pending_tutorial := false
+var pending_mode := "training"
 var intro_shown := false
 var is_loading := false
 var tutorial_running := false
@@ -25,10 +26,11 @@ func mark_tutorial_completed(skipped: bool) -> Error:
 	config.set_value("tutorial", "skipped", skipped)
 	return config.save("user://preferences.cfg")
 
-func request_scene(path: String, tutorial: bool = false) -> void:
+func request_scene(path: String, tutorial: bool = false, mode: String = "training") -> void:
 	if is_loading: return
 	pending_path = path
 	pending_tutorial = tutorial
+	pending_mode = mode if not tutorial else "training"
 	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 
 func consume_request() -> Dictionary:
@@ -37,9 +39,11 @@ func consume_request() -> Dictionary:
 	if path.is_empty():
 		tutorial = tutorial_settings.enabled and not tutorial_completed()
 		path = training_scene if tutorial else "res://scenes/main_menu.tscn"
+	var mode := pending_mode
 	pending_path = ""
 	pending_tutorial = false
-	return {"path": path, "tutorial": tutorial}
+	pending_mode = "training"
+	return {"path": path, "tutorial": tutorial, "mode": mode}
 
 func finish_tutorial(skipped: bool) -> void:
 	if skipped and not tutorial_settings.allow_skip: return

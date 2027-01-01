@@ -77,6 +77,11 @@ var difficulty_offer: PanelContainer
 var magnus_value: SpinBox
 var magnus_toggle: CheckButton
 var quality_select: OptionButton
+var physical_contact_toggle: CheckButton
+var challenge_title: Label
+var challenge_detail: Label
+var challenge_restart: Button
+var challenge_controls: Array[Control] = []
 
 func _ready() -> void:
 	if not scene_bindings.is_empty():
@@ -91,6 +96,7 @@ func _ready() -> void:
 				node.set_item_text(index, tr(node.get_item_text(index)))
 		if node.has_meta("caption") and node.get_meta("caption") is NodePath:
 			node.set_meta("caption", node.get_node(node.get_meta("caption")))
+	apply_compact_layout()
 	for control in setting_controls:
 		control.focus_mode = Control.FOCUS_NONE
 	set_slider_value(distance_slider, initial_distance)
@@ -128,6 +134,14 @@ func _ready() -> void:
 	quality_select.select(preload("res://scripts/quality_settings.gd").current().level)
 	quality_select.item_selected.connect(func(level): quality_requested.emit(level))
 	setting_controls.append(quality_select)
+	physical_contact_toggle = CheckButton.new()
+	physical_contact_toggle.name = "PhysicalContact"
+	physical_contact_toggle.text = tr("Gerçekçi temas")
+	physical_contact_toggle.tooltip_text = tr("Zamanlama yardımı kapalı: top hızı ve dönüşü yalnızca vuruş anındaki temastan gelir.")
+	physical_contact_toggle.focus_mode = Control.FOCUS_NONE
+	quality_select.get_parent().add_child(physical_contact_toggle)
+	quality_select.get_parent().move_child(physical_contact_toggle, quality_select.get_index() + 1)
+	setting_controls.append(physical_contact_toggle)
 	magnus_toggle = CheckButton.new()
 	magnus_toggle.name = "MagnusEffect"
 	magnus_toggle.text = tr("Magnus etkisi")
@@ -422,11 +436,15 @@ func set_locked(value: bool) -> void:
 	locked = value
 	picker.locked = value
 	for item in setting_controls:
+		var blocked := value or item in challenge_controls
 		if item is HSlider or item is SpinBox:
-			item.editable = not value
+			item.editable = not blocked
 		elif item is BaseButton:
-			item.disabled = value
-		item.modulate.a = 0.45 if value else 1.0
+			item.disabled = blocked
+		item.modulate.a = 0.45 if blocked else 1.0
+	if is_instance_valid(challenge_restart):
+		challenge_restart.disabled = value
+		defaults_button.disabled = true
 	fire_button.disabled = value
 	if value:
 		training_panel.visible = false
@@ -624,3 +642,44 @@ func show_difficulty_offer(level: int) -> void:
 	difficulty_offer.get_node("Column/Buttons/Accept").text = tr("SEVİYEYİ YÜKSELT")
 	difficulty_offer.get_node("Column/Buttons/Decline").text = tr("BU SEVİYEDE KAL")
 	difficulty_offer.visible = true
+
+func enable_challenge(restart: Callable) -> void:
+	challenge_title = label(root, "", 16)
+	anchor(challenge_title, Control.PRESET_CENTER_TOP, Rect2(-175, 77, 350, 24))
+	challenge_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	challenge_detail = label(root, "", 13)
+	anchor(challenge_detail, Control.PRESET_CENTER_TOP, Rect2(-175, 101, 350, 24))
+	challenge_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	challenge_restart = Button.new()
+	challenge_restart.text = tr("YENİDEN BAŞLAT")
+	challenge_restart.focus_mode = Control.FOCUS_NONE
+	root.add_child(challenge_restart)
+	anchor(challenge_restart, Control.PRESET_TOP_LEFT, Rect2(32, 107, 200, 36))
+	challenge_restart.pressed.connect(restart)
+	challenge_controls.assign([distance_slider, lateral_slider, wall_slider, difficulty_select, defaults_button, magnus_toggle, magnus_value])
+	for item in physics_sliders.values():
+		challenge_controls.append(item)
+	for item in challenge_controls:
+		item.tooltip_text = tr("Görev ayarları bu modda sabit.")
+
+func show_challenge_stage(index: int, total: int, scenario: Dictionary, complete: bool) -> void:
+	challenge_title.text = tr("%d/%d · %s") % [index + 1, total, tr(scenario.title)]
+	challenge_detail.text = tr("%d m  |  %d baraj  |  %s  |  1 gol") % [scenario.depth, scenario.wall, difficulty_select.get_item_text(scenario.keeper)]
+	reset_button.disabled = complete
+	next_button.disabled = complete
+
+func apply_compact_layout() -> void:
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_label.add_theme_font_size_override("font_size", 14)
+	distance_label.add_theme_font_size_override("font_size", 30)
+	power_bar.custom_minimum_size = Vector2(150, 13)
+	fire_button.custom_minimum_size.y = 40
+	var distance_panel: PanelContainer = distance_label.get_parent().get_parent()
+	var power_panel: PanelContainer = power_label.get_parent().get_parent()
+	anchor(distance_panel, Control.PRESET_BOTTOM_LEFT, Rect2(24, -152, 183, 98))
+	anchor(power_panel, Control.PRESET_BOTTOM_RIGHT, Rect2(-245, -170, 221, 146))
+	anchor(reset_button, Control.PRESET_BOTTOM_LEFT, Rect2(24, -49, 183, 36))
+	for panel in [distance_panel, power_panel]:
+		var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
+		style.set_content_margin_all(9)
+		panel.add_theme_stylebox_override("panel", style)

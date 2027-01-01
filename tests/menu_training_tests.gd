@@ -28,7 +28,7 @@ func run() -> void:
 	locale.set_language("en")
 	var menu: Control = load("res://scenes/main_menu.tscn").instantiate()
 	root.add_child(menu)
-	check(menu.column.get_child(1).text == "PLAY", "English main menu")
+	check(menu.play_button.text == "FREE TRAINING", "English main menu")
 	menu.queue_free()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 89714

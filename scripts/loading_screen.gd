@@ -146,6 +146,8 @@ func start_loading() -> void:
 		if OS.has_feature("web"): await get_tree().create_timer(0.25).timeout
 		for actor in actors: actor.set_process(true)
 		next.hud.set_locked(false)
+		if request.mode == "challenge":
+			next.start_challenge()
 		if request.tutorial:
 			get_node("/root/Locale").tutorial_pending = false
 			flow.tutorial_running = true
