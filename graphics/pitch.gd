@@ -1,13 +1,21 @@
 extends Node3D
 
 var blades: MultiMeshInstance3D
+var stands := preload("res://graphics/stands.gd").new()
 
 func _ready() -> void:
+	# Replace only the old baked stands, benches and boards. Goal geometry ends at 60.
+	for node in get_children():
+		var label := String(node.name)
+		if label.begins_with("MeshInstance3d") or label.begins_with("MultiMeshInstance3d") or label == "Node3d98":
+			if label.get_slice("3d", 1).to_int() >= 61: node.hide()
+	add_child(stands)
 	# The chalk is now painted on both turf and blades, without raised cylinders.
 	for i in range(4, 55):
 		get_node("MeshInstance3d%d" % i).hide()
 
 func apply_graphics(profile: Resource) -> void:
+	stands.set_level(profile.level if profile.stadium_details else 0)
 	if not profile.grass_details or profile.level == 0:
 		if blades: blades.hide()
 		return

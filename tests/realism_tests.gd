@@ -39,8 +39,12 @@ func run() -> void:
 	if not game.replay.playing or not game.replay.visual_ball.visible:
 		return fail("Recorded ball not displayed")
 	print("PASS: profiles, detailed training goal, replay at contact")
+	game.end_replay()
+	game.sound.stop_effects()
+	game.sound.ambience.stop()
 	game.queue_free()
 	await process_frame
+	await create_timer(0.5, true, false, true).timeout
 	quit()
 
 func fail(message: String) -> void:
