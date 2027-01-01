@@ -26,6 +26,10 @@ enum KeeperPhase { READY, READING, SET, DIVE, LAND, RECOVER }
 @export var perception_seed := 12345
 @export_range(0.01, 0.25) var normal_hand_correction := 0.09
 @export_range(0.01, 0.25) var hard_hand_correction := 0.14
+@export_group("Experimental motion continuity (opt-in)")
+@export var experimental_hand_continuity := false
+@export var experimental_ready_stance := false
+@export_range(1.0, 20.0, 0.1, "suffix:m/s") var experimental_hand_speed := 9.6
 @export_group("Wall")
 @export_range(9.15, 15.0) var minimum_wall_distance := 9.15
 @export_range(0.4, 0.8) var wall_distance_ratio := 0.60
@@ -69,6 +73,11 @@ var landing_elapsed := 0.0
 var landing_position := Vector3.ZERO
 var landing_basis := Basis.IDENTITY
 var recovery_position := Vector3.ZERO
+var experimental_recovery_basis := Basis.IDENTITY
+var experimental_recovery_pelvis := Vector3.ZERO
+var experimental_recovery_feet: Array[Vector3] = []
+var experimental_recovery_hands: Array[Vector3] = []
+var experimental_recovery_lean := 0.3
 var watch_ball := Vector3.ZERO
 var save_kind := ""
 var held_ball: RigidBody3D
@@ -185,6 +194,8 @@ func setup(ball_position: Vector3, count: int, difficulty: int = 1) -> void:
 	keeper_phase = KeeperPhase.READY
 	dive_elapsed = 0
 	landing_elapsed = 0
+	experimental_recovery_feet.clear()
+	experimental_recovery_hands.clear()
 	set_elapsed = 0
 	keeper_velocity = 0
 	vertical_save = false
@@ -202,15 +213,29 @@ func ready_pose() -> void:
 	keeper.feet = [Vector3(-0.25, 0.07, -0.03), Vector3(0.25, 0.07, 0.03)]
 	keeper.hand_targets = [Vector3(-0.39, 1.16, -0.30), Vector3(0.39, 1.16, -0.30)]
 	keeper.lean = 0.30
+	if experimental_ready_stance:
+		# Keep the same foot width, with a slightly higher pelvis and
+		# lower hands in front. Lean toward the ball.
+		keeper.pelvis.y = 0.94
+		keeper.hand_targets = [Vector3(-0.31, 0.94, -0.39), Vector3(0.31, 0.94, -0.39)]
+		keeper.lean = 0.65
 	keeper.update_pose()
 
 func idle_step(delta: float) -> void:
 	if elapsed >= 0:
 		return
 	idle_elapsed += delta
-	keeper.position.x = keeper_home.x + sin(idle_elapsed * 1.5) * 0.10
+	if experimental_ready_stance:
+		keeper.position.x = keeper_home.x
+	else:
+		keeper.position.x = keeper_home.x + sin(idle_elapsed * 1.5) * 0.10
 	ready_pose()
-	keeper.pelvis.y += sin(idle_elapsed * 3) * 0.014
+	if experimental_ready_stance:
+		# Small weight transfer, with both feet staying in world space.
+		keeper.pelvis.x += sin(idle_elapsed * 1.5) * 0.018
+		keeper.pelvis.y += sin(idle_elapsed * 3) * 0.008
+	else:
+		keeper.pelvis.y += sin(idle_elapsed * 3) * 0.014
 	keeper.update_pose()
 	look_at_ball(delta)
 	sync_collision_pose()
@@ -244,6 +269,10 @@ func read_shot(ball: RigidBody3D) -> void:
 func step(delta: float, ball: RigidBody3D) -> void:
 	if elapsed < 0:
 		return
+	var previous_hands: Array[Vector3] = []
+	if experimental_hand_continuity:
+		for hand in keeper.hands:
+			previous_hands.append(hand.global_position)
 	elapsed += delta
 	perception.record(elapsed, ball.position, ball.linear_velocity, ball.angular_velocity)
 	watch_ball = ball.position
@@ -285,10 +314,29 @@ func step(delta: float, ball: RigidBody3D) -> void:
 				keeper.hand_targets = [Vector3(-0.10, 1.20, -0.34), Vector3(0.10, 1.20, -0.34)]
 				keeper.update_pose()
 	look_at_ball(delta)
+	if experimental_hand_continuity:
+		limit_hand_motion(previous_hands, delta)
 	sync_collision_pose()
 	if is_instance_valid(held_ball):
 		var hands_center := (keeper.hands[0].position + keeper.hands[1].position) * 0.5
 		held_ball.held_offset = hands_center + Vector3(0, 0, -0.09)
+
+# Cap changes in actual world-space IK endpoints, rather than a separate
+# cosmetic hand. The same solved endpoints feed replay, held-ball and collider.
+# If the new shoulder pose makes the bounded endpoint unreachable, IK may
+# project it back to its reachable sphere; this is not a hard speed guarantee.
+func limit_hand_motion(previous: Array[Vector3], delta: float) -> void:
+	var modified := false
+	var max_step := experimental_hand_speed * delta
+	for side in range(2):
+		var desired := keeper.hands[side].global_position
+		if desired.distance_to(previous[side]) > max_step:
+			keeper.hand_targets[side] = keeper.to_local(previous[side].move_toward(desired, max_step))
+			modified = true
+	if modified:
+		keeper.update_pose()
+		# update_pose sets head position, not rotation; look-at rotation remains.
+		# Keep adjusted hand targets for replay, which reconstructs the same IK pose.
 
 func step_reading(delta: float) -> void:
 	if not reacted:
@@ -316,12 +364,12 @@ func step_reading(delta: float) -> void:
 func step_set(delta: float) -> void:
 	set_elapsed += delta
 	var t := clampf(set_elapsed / dive_set_seconds, 0, 1)
-	keeper.pelvis.y = lerpf(0.89, 0.78, t)
+	keeper.pelvis.y = lerpf(0.94 if experimental_ready_stance else 0.89, 0.78, t)
 	for side in range(2):
 		keeper.feet[side] = keeper.to_local(planted_feet[side])
 	var gather := sin(t * PI)
 	keeper.hand_targets = [Vector3(-0.25, 1.18 - gather * 0.10, -0.24 + gather * 0.09), Vector3(0.25, 1.18 - gather * 0.10, -0.24 + gather * 0.09)]
-	keeper.lean = 0.32 + gather * 0.10
+	keeper.lean = (lerpf(0.65, 0.32, t) if experimental_ready_stance else 0.32) + gather * 0.10
 	keeper.update_pose()
 	if set_elapsed >= dive_set_seconds:
 		begin_dive()
@@ -434,18 +482,36 @@ func step_landing(delta: float) -> void:
 		keeper_phase = KeeperPhase.RECOVER
 		landing_elapsed = 0
 		landing_position = keeper.position
+		if experimental_ready_stance:
+			# Start recovery from the actual landed pose instead of the old
+			# dive basis and fixed assumed foot/hip positions.
+			experimental_recovery_basis = keeper.basis
+			experimental_recovery_pelvis = keeper.pelvis
+			experimental_recovery_feet = keeper.feet.duplicate()
+			experimental_recovery_hands = [keeper.hands[0].position, keeper.hands[1].position]
+			experimental_recovery_lean = keeper.lean
 
 func step_recovery(delta: float) -> void:
 	landing_elapsed += delta
 	var t := smoothstep(0, 1, clampf(landing_elapsed / 0.85, 0, 1))
 	keeper.position = landing_position.lerp(recovery_position, t)
 	keeper.basis = Basis(Quaternion(landing_basis).slerp(Quaternion(Basis(Vector3.UP, PI)), t))
-	keeper.pelvis.y = lerpf(0.83, 0.89, t)
+	keeper.pelvis.y = lerpf(0.83, 0.94 if experimental_ready_stance else 0.89, t)
 	keeper.feet = [Vector3(-0.17, 0.09, 0.28).lerp(Vector3(-0.25, 0.07, -0.03), t), Vector3(0.17, 0.13, 0.28).lerp(Vector3(0.25, 0.07, 0.03), t)]
 	keeper.hand_targets = [Vector3(-0.28, 0.57, -0.25).lerp(Vector3(-0.39, 1.16, -0.30), t), Vector3(0.28, 0.57, -0.25).lerp(Vector3(0.39, 1.16, -0.30), t)]
+	if experimental_ready_stance:
+		keeper.hand_targets = [Vector3(-0.28, 0.57, -0.25).lerp(Vector3(-0.31, 0.94, -0.39), t), Vector3(0.28, 0.57, -0.25).lerp(Vector3(0.31, 0.94, -0.39), t)]
 	if save_kind == "TUTTU":
 		keeper.hand_targets = [Vector3(-0.10, 1.20, -0.34), Vector3(0.10, 1.20, -0.34)]
-	keeper.lean = lerpf(0.4, 0.3, t)
+	keeper.lean = lerpf(0.4, 0.65 if experimental_ready_stance else 0.3, t)
+	if experimental_ready_stance and experimental_recovery_feet.size() == 2:
+		keeper.basis = Basis(Quaternion(experimental_recovery_basis).slerp(Quaternion(Basis(Vector3.UP, PI)), t))
+		keeper.pelvis = experimental_recovery_pelvis.lerp(Vector3(0, 0.94, 0), t)
+		keeper.feet = [experimental_recovery_feet[0].lerp(Vector3(-0.25, 0.07, -0.03), t), experimental_recovery_feet[1].lerp(Vector3(0.25, 0.07, 0.03), t)]
+		keeper.hand_targets = [experimental_recovery_hands[0].lerp(Vector3(-0.31, 0.94, -0.39), t), experimental_recovery_hands[1].lerp(Vector3(0.31, 0.94, -0.39), t)]
+		if save_kind == "TUTTU":
+			keeper.hand_targets = [experimental_recovery_hands[0].lerp(Vector3(-0.10, 1.20, -0.34), t), experimental_recovery_hands[1].lerp(Vector3(0.10, 1.20, -0.34), t)]
+		keeper.lean = lerpf(experimental_recovery_lean, 0.65, t)
 	keeper.update_pose()
 	keep_above_ground()
 	if landing_elapsed >= 0.85:

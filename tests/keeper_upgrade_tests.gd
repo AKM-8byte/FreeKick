@@ -7,6 +7,8 @@ func run() -> void:
 	game = Game.new()
 	root.add_child(game)
 	await process_frame
+	game.defenders.experimental_hand_continuity = OS.get_environment("FK_EXPERIMENT_MOTION") == "1"
+	game.defenders.experimental_ready_stance = OS.get_environment("FK_EXPERIMENT_READY") == "1"
 	game.hud.difficulty_select.select(1)
 	var low_saves := 0
 	var curve_saves := 0
