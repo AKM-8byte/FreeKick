@@ -29,6 +29,7 @@ enum KeeperPhase { READY, READING, SET, DIVE, LAND, RECOVER }
 @export_group("Experimental motion continuity (opt-in)")
 @export var experimental_hand_continuity := false
 @export var experimental_ready_stance := false
+@export var experimental_shuffle_planting := false
 @export_range(1.0, 20.0, 0.1, "suffix:m/s") var experimental_hand_speed := 9.6
 @export_group("Wall")
 @export_range(9.15, 15.0) var minimum_wall_distance := 9.15
@@ -62,6 +63,14 @@ var keeper_velocity := 0.0
 var predicted_time := 1.0
 var set_elapsed := 0.0
 var planted_feet: Array[Vector3] = []
+var shuffle_feet: Array[Vector3] = []
+var shuffle_side := -1
+var shuffle_last_side := -1
+var shuffle_from := Vector3.ZERO
+var shuffle_to := Vector3.ZERO
+var shuffle_time := 0.0
+var shuffle_duration := 0.14
+var shuffle_set_start_heights := Vector2.ZERO
 var dive_elapsed := 0.0
 var dive_side := 1.0
 var dive_start := Vector3.ZERO
@@ -194,6 +203,9 @@ func setup(ball_position: Vector3, count: int, difficulty: int = 1) -> void:
 	keeper_phase = KeeperPhase.READY
 	dive_elapsed = 0
 	landing_elapsed = 0
+	shuffle_feet.clear()
+	shuffle_side = -1
+	shuffle_last_side = -1
 	experimental_recovery_feet.clear()
 	experimental_recovery_hands.clear()
 	set_elapsed = 0
@@ -243,6 +255,10 @@ func idle_step(delta: float) -> void:
 func start_reaction(shot_seed: int = -1) -> void:
 	elapsed = 0.0
 	keeper_phase = KeeperPhase.READING
+	if experimental_shuffle_planting:
+		shuffle_feet = [keeper.to_global(keeper.feet[0]), keeper.to_global(keeper.feet[1])]
+		shuffle_side = -1
+		shuffle_last_side = -1
 	perception.reset(perception_seed if shot_seed == -1 else perception_seed ^ shot_seed, profile_value(prediction_errors, 0.14))
 
 func observed_crossing() -> Dictionary:
@@ -345,11 +361,15 @@ func step_reading(delta: float) -> void:
 	var difference := keeper_target.x - keeper.position.x
 	var desired_velocity := clampf(difference * 6, -run_speed, run_speed)
 	keeper_velocity = move_toward(keeper_velocity, desired_velocity, delta * profile_value(running_accelerations, 14))
+	var previous_x := keeper.position.x
 	keeper.position.x = clampf(keeper.position.x + keeper_velocity * delta, -3.05, 3.05)
 	ready_pose()
-	var stride := sin(elapsed * 21)
-	keeper.feet[0] = Vector3(-0.25, 0.07 + maxf(0, stride) * 0.07, stride * 0.06)
-	keeper.feet[1] = Vector3(0.25, 0.07 + maxf(0, -stride) * 0.07, -stride * 0.06)
+	if experimental_shuffle_planting:
+		update_reading_shuffle(delta, (keeper.position.x - previous_x) / maxf(delta, 0.000001))
+	else:
+		var stride := sin(elapsed * 21)
+		keeper.feet[0] = Vector3(-0.25, 0.07 + maxf(0, stride) * 0.07, stride * 0.06)
+		keeper.feet[1] = Vector3(0.25, 0.07 + maxf(0, -stride) * 0.07, -stride * 0.06)
 	var local_reach := keeper.to_local(keeper_reach)
 	var prepare_hands := 1 - smoothstep(0.45, 0.95, predicted_time)
 	keeper.hand_targets[0] = keeper.hand_targets[0].lerp(local_reach + Vector3(-0.16, 0, 0), prepare_hands)
@@ -360,12 +380,59 @@ func step_reading(delta: float) -> void:
 		keeper_phase = KeeperPhase.SET
 		set_elapsed = 0
 		planted_feet = [keeper.to_global(keeper.feet[0]), keeper.to_global(keeper.feet[1])]
+		if experimental_shuffle_planting:
+			shuffle_set_start_heights = Vector2(planted_feet[0].y, planted_feet[1].y)
+
+# The read/commit controller still moves the same root. Only the feet follow
+# alternating world-space supports. No foot target follows the airborne ball.
+func update_reading_shuffle(delta: float, lateral_speed: float) -> void:
+	var nominal: Array[Vector3] = [keeper.to_global(keeper.feet[0]), keeper.to_global(keeper.feet[1])]
+	if shuffle_feet.size() != 2:
+		shuffle_feet = nominal.duplicate()
+	if shuffle_side == -1:
+		var error_0 := absf(nominal[0].x - shuffle_feet[0].x)
+		var error_1 := absf(nominal[1].x - shuffle_feet[1].x)
+		if maxf(error_0, error_1) >= 0.10:
+			# Lead with the outside foot on the first step. Thereafter
+			# relocate the most displaced foot, alternating on close calls.
+			var forward_side := 0 if lateral_speed > 0 else 1
+			var side := forward_side if shuffle_last_side == -1 else (0 if error_0 > error_1 else 1)
+			if shuffle_last_side != -1 and absf(error_0 - error_1) < 0.035:
+				side = 1 - shuffle_last_side
+			var other := shuffle_feet[1 - side]
+			var outwards := 1.0 if nominal[side].x > nominal[1 - side].x else -1.0
+			shuffle_duration = lerpf(0.16, 0.095, smoothstep(0.3, 3.5, absf(lateral_speed)))
+			var planned_x := clampf(keeper.position.x + lateral_speed * shuffle_duration * 0.8, -3.05, 3.05)
+			var target := nominal[side]
+			target.x += planned_x - keeper.position.x
+			target.x = other.x + outwards * clampf((target.x - other.x) * outwards, 0.24, 0.80)
+			if absf(target.x - shuffle_feet[side].x) >= 0.045:
+				shuffle_side = side
+				shuffle_from = shuffle_feet[side]
+				shuffle_to = target
+				shuffle_time = 0
+	if shuffle_side != -1:
+		shuffle_time += delta
+		var progress := clampf(shuffle_time / shuffle_duration, 0, 1)
+		var lift := lerpf(0.045, 0.105, smoothstep(0.045, 0.40, absf(shuffle_to.x - shuffle_from.x)))
+		shuffle_feet[shuffle_side] = shuffle_from.lerp(shuffle_to, smoothstep(0, 1, progress))
+		shuffle_feet[shuffle_side].y += lift * pow(sin(progress * PI), 2)
+		if progress >= 1.0:
+			shuffle_last_side = shuffle_side
+			shuffle_side = -1
+	for side in range(2):
+		keeper.feet[side] = keeper.to_local(shuffle_feet[side])
 
 func step_set(delta: float) -> void:
 	set_elapsed += delta
 	var t := clampf(set_elapsed / dive_set_seconds, 0, 1)
 	keeper.pelvis.y = lerpf(0.94 if experimental_ready_stance else 0.89, 0.78, t)
 	for side in range(2):
+		if experimental_shuffle_planting:
+			# If the read was interrupted mid-step, bring its swing boot
+			# down before push-off without moving either ground anchor.
+			var ground_y := keeper.to_global(Vector3(0, 0.07, 0)).y
+			planted_feet[side].y = lerpf(shuffle_set_start_heights[side], ground_y, smoothstep(0, 1, t))
 		keeper.feet[side] = keeper.to_local(planted_feet[side])
 	var gather := sin(t * PI)
 	keeper.hand_targets = [Vector3(-0.25, 1.18 - gather * 0.10, -0.24 + gather * 0.09), Vector3(0.25, 1.18 - gather * 0.10, -0.24 + gather * 0.09)]

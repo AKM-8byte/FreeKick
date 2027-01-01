@@ -33,6 +33,7 @@ signal aim_changed(point: Vector3)
 @export_range(0.08, 0.25) var stride_height := 0.14
 @export_group("Experimental shooter motion (opt-in)")
 @export var experimental_shooter_motion := false
+@export var experimental_shooter_weight_transfer := false
 @export_group("Optional shot timing")
 @export_range(1.0, 1.2) var perfect_power_bonus := 1.08
 @export_range(0.0, 0.6) var perfect_aim_assistance := 0.35
@@ -592,6 +593,9 @@ func animate_kick(delta: float) -> void:
 		player.twist = lerpf(-0.30 * coil, 0.38, release) * (0.55 + power * 0.45)
 		player.hand_targets[0] = Vector3(-0.50, 1.23 + release * 0.08, -0.24 + release * 0.46)
 		player.hand_targets[1] = Vector3(0.45, 1.12, 0.24 - release * 0.36)
+		var transfer_enabled := experimental_shooter_motion and experimental_shooter_weight_transfer
+		if transfer_enabled:
+			apply_shooter_weight_transfer(kick_elapsed)
 		var foot_world: Vector3
 		if kick_elapsed < (runup_seconds + backswing_seconds):
 			var initial := backswing_foot
@@ -601,6 +605,8 @@ func animate_kick(delta: float) -> void:
 		else:
 			# Evaluate the exact contact endpoint, independently of render frame rate.
 			if not ball.is_shot_taken:
+				if transfer_enabled:
+					apply_shooter_weight_transfer(runup_seconds + backswing_seconds + swing_duration)
 				player.feet[1] = player.to_local(contact_ankle)
 				player.update_pose()
 				if experimental_shooter_motion:
@@ -619,6 +625,8 @@ func animate_kick(delta: float) -> void:
 				hud.set_status(tr("TOP OYUNDA"), tr("Topun uçuşunu izle • R: yeniden dene"))
 				target_marker.visible = false
 				last_ball_position = origin
+			if transfer_enabled:
+				apply_shooter_weight_transfer(kick_elapsed)
 			var after := kick_elapsed - (runup_seconds + backswing_seconds) - swing_duration
 			foot_world = hermite(contact_ankle, swing_end, foot_velocity, Vector3.ZERO, after, 0.16)
 			if after > 0.16:
@@ -643,6 +651,20 @@ func animate_kick(delta: float) -> void:
 		shooter_exit_pose = {"feet": [player.to_global(player.feet[0]), player.to_global(player.feet[1])],
 			"pelvis": player.pelvis, "hands": player.hand_targets.duplicate(),
 			"lean": player.lean, "twist": player.twist, "boot": player.boots[1].quaternion}
+
+# Load the planted leg and move over it without changing contact, foot
+# trajectory, timings, root movement or the physical impact parameters.
+# Pose sampling and the live animation use the same deterministic function.
+func apply_shooter_weight_transfer(time: float) -> void:
+	var swing_begin := runup_seconds + backswing_seconds
+	var strike := swing_begin + swing_duration
+	var load := smoothstep(0, 1, (time - runup_seconds) / backswing_seconds)
+	var release := smoothstep(0, 1, (time - swing_begin) / swing_duration)
+	var unload := smoothstep(0, 1, (time - strike) / 0.34)
+	var weight := lerpf(0.065, 0.085, power) * load * (1.0 - unload * 0.64)
+	var advance := release * (1.0 - unload * 0.43)
+	player.pelvis = Vector3(-weight, 0.96 - load * (0.026 + power * 0.017) * (1.0 - unload) + advance * 0.013, -0.064 * advance)
+	player.lean = 0.5 * power + 0.25 * advance
 
 func blend_shooter_runup() -> void:
 	# Ease torso and arm pose from the actual idle rest, then into the first
